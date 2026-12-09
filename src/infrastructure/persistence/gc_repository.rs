@@ -100,7 +100,10 @@ impl GcRepository {
             .map(|r| r.try_get::<f64, _>("age_minutes").unwrap_or(0.0).floor() as i64)
             .max()
             .unwrap_or(0);
-        let ids = rows.iter().filter_map(|r| r.try_get::<Uuid, _>("id").ok()).collect();
+        let ids = rows
+            .iter()
+            .map(|r| r.try_get::<Uuid, _>("id"))
+            .collect::<Result<_, _>>()?;
         Ok((ids, oldest))
     }
 
