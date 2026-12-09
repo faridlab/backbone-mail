@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_activity_delay_from", rename_all = "snake_case")]
 pub enum MailActivityDelayFrom {
     PlanDate,
+    #[default]
     PreviousActivity,
 }
 
@@ -29,13 +28,7 @@ impl FromStr for MailActivityDelayFrom {
         match s.to_lowercase().as_str() {
             "plan_date" => Ok(Self::PlanDate),
             "previous_activity" => Ok(Self::PreviousActivity),
-            _ => Err(format!("Unknown MailActivityDelayFrom variant: {}", s)),
+            _ => Err(format!("Unknown MailActivityDelayFrom variant: {s}")),
         }
-    }
-}
-
-impl Default for MailActivityDelayFrom {
-    fn default() -> Self {
-        Self::PreviousActivity
     }
 }

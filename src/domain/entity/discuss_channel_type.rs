@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "discuss_channel_type", rename_all = "snake_case")]
 pub enum DiscussChannelType {
     Chat,
+    #[default]
     Channel,
     Group,
 }
@@ -32,13 +31,7 @@ impl FromStr for DiscussChannelType {
             "chat" => Ok(Self::Chat),
             "channel" => Ok(Self::Channel),
             "group" => Ok(Self::Group),
-            _ => Err(format!("Unknown DiscussChannelType variant: {}", s)),
+            _ => Err(format!("Unknown DiscussChannelType variant: {s}")),
         }
-    }
-}
-
-impl Default for DiscussChannelType {
-    fn default() -> Self {
-        Self::Channel
     }
 }

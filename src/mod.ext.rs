@@ -7,7 +7,7 @@ use crate::application::service::{
     MailBlacklistWriteService, MailQueueWriteService, MessageEditService, MessageQueryService,
     MessageWriteService, PhoneBlacklistWriteService, PhoneBookPort, PhoneBookSlot,
     PhoneValidationService, PresenceWriteService, ReactionWriteService, RecipientQueryService,
-    ScheduleWriteService, SmsStatusWebhookService, SmsWriteService, StaticThreadAccess,
+    ScheduleWriteService, SmsWriteService, StaticThreadAccess,
     ThreadAclSlot, ThreadAccessResolver, ThreadChatterService, TypingService,
 };
 /// The realtime surface (SSE session proofs; tailer + stream land in Stage 4).

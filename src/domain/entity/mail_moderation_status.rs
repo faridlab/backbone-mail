@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_moderation_status", rename_all = "snake_case")]
 pub enum MailModerationStatus {
+    #[default]
     Pending,
     Accepted,
     RejectedModeration,
@@ -32,13 +31,7 @@ impl FromStr for MailModerationStatus {
             "pending" => Ok(Self::Pending),
             "accepted" => Ok(Self::Accepted),
             "rejected_moderation" => Ok(Self::RejectedModeration),
-            _ => Err(format!("Unknown MailModerationStatus variant: {}", s)),
+            _ => Err(format!("Unknown MailModerationStatus variant: {s}")),
         }
-    }
-}
-
-impl Default for MailModerationStatus {
-    fn default() -> Self {
-        Self::Pending
     }
 }

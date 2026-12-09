@@ -1,5 +1,5 @@
-mod mail_hooks_state_machine;
 mod mail_activity_type_hooks_state_machine;
+mod mail_hooks_state_machine;
 mod mail_notification_hooks_state_machine;
 mod mail_presence_hooks_state_machine;
 mod sms_hooks_state_machine;
@@ -14,16 +14,10 @@ pub enum StateMachineError {
     InvalidTransition(String),
 
     #[error("Transition '{transition}' not allowed from state '{from}'")]
-    TransitionNotAllowed {
-        transition: String,
-        from: String,
-    },
+    TransitionNotAllowed { transition: String, from: String },
 
     #[error("Role '{role}' not authorized for transition '{transition}'")]
-    RoleNotAuthorized {
-        role: String,
-        transition: String,
-    },
+    RoleNotAuthorized { role: String, transition: String },
 
     #[error("Guard condition failed for transition '{0}'")]
     GuardFailed(String),
@@ -32,8 +26,14 @@ pub enum StateMachineError {
     FinalStateReached(String),
 }
 
-pub use mail_hooks_state_machine::{MailHooksState, MailHooksTransition, MailHooksStateMachine};
-pub use mail_activity_type_hooks_state_machine::{MailActivityTypeHooksState, MailActivityTypeHooksTransition, MailActivityTypeHooksStateMachine};
-pub use mail_notification_hooks_state_machine::{MailNotificationHooksState, MailNotificationHooksTransition, MailNotificationHooksStateMachine};
-pub use mail_presence_hooks_state_machine::{MailPresenceHooksState, MailPresenceHooksTransition, MailPresenceHooksStateMachine};
-pub use sms_hooks_state_machine::{SmsHooksState, SmsHooksTransition, SmsHooksStateMachine};
+pub use mail_activity_type_hooks_state_machine::{
+    MailActivityTypeHooksState, MailActivityTypeHooksStateMachine, MailActivityTypeHooksTransition,
+};
+pub use mail_hooks_state_machine::{MailHooksState, MailHooksStateMachine, MailHooksTransition};
+pub use mail_notification_hooks_state_machine::{
+    MailNotificationHooksState, MailNotificationHooksStateMachine, MailNotificationHooksTransition,
+};
+pub use mail_presence_hooks_state_machine::{
+    MailPresenceHooksState, MailPresenceHooksStateMachine, MailPresenceHooksTransition,
+};
+pub use sms_hooks_state_machine::{SmsHooksState, SmsHooksStateMachine, SmsHooksTransition};

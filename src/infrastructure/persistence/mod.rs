@@ -4,33 +4,35 @@
 //!
 //! Uses backbone-orm's `DatabaseOperations<T>` trait.
 
-mod mail_activity_repository;
-mod mail_activity_type_repository;
+mod entity_io;
+
+mod discuss_channel_member_repository;
+mod discuss_channel_repository;
+mod fetchmail_server_repository;
 mod mail_activity_plan_repository;
 mod mail_activity_plan_template_repository;
+mod mail_activity_repository;
+mod mail_activity_type_repository;
 mod mail_alias_domain_repository;
 mod mail_alias_repository;
 mod mail_attachment_repository;
-mod mail_message_attachment_repository;
-mod mail_message_star_repository;
-mod mail_message_repository;
-mod mail_repository;
-mod mail_notification_repository;
-mod mail_message_subtype_repository;
-mod mail_message_reaction_repository;
-mod mail_followers_repository;
-mod mail_presence_repository;
 mod mail_blacklist_repository;
-mod mail_tracking_value_repository;
-mod discuss_channel_repository;
-mod discuss_channel_member_repository;
-mod mail_guest_repository;
-mod mail_server_repository;
-mod fetchmail_server_repository;
+mod mail_followers_repository;
 mod mail_gateway_allowed_repository;
-mod phone_blacklist_repository;
+mod mail_guest_repository;
+mod mail_message_attachment_repository;
+mod mail_message_reaction_repository;
+mod mail_message_repository;
 mod mail_message_schedule_repository;
+mod mail_message_star_repository;
+mod mail_message_subtype_repository;
+mod mail_notification_repository;
+mod mail_presence_repository;
+mod mail_repository;
 mod mail_scheduled_message_repository;
+mod mail_server_repository;
+mod mail_tracking_value_repository;
+mod phone_blacklist_repository;
 mod sms_repository;
 mod sms_template_repository;
 mod sms_tracker_repository;
@@ -38,42 +40,41 @@ mod sms_tracker_repository;
 // Custom persistence modules
 
 // Re-exports
-pub use mail_activity_repository::MailActivityRepository;
-pub use mail_activity_type_repository::MailActivityTypeRepository;
+pub use discuss_channel_member_repository::DiscussChannelMemberRepository;
+pub use discuss_channel_repository::DiscussChannelRepository;
+pub use fetchmail_server_repository::FetchmailServerRepository;
 pub use mail_activity_plan_repository::MailActivityPlanRepository;
 pub use mail_activity_plan_template_repository::MailActivityPlanTemplateRepository;
+pub use mail_activity_repository::MailActivityRepository;
+pub use mail_activity_type_repository::MailActivityTypeRepository;
 pub use mail_alias_domain_repository::MailAliasDomainRepository;
 pub use mail_alias_repository::MailAliasRepository;
 pub use mail_attachment_repository::MailAttachmentRepository;
-pub use mail_message_attachment_repository::MailMessageAttachmentRepository;
-pub use mail_message_star_repository::MailMessageStarRepository;
-pub use mail_message_repository::MailMessageRepository;
-pub use mail_repository::MailRepository;
-pub use mail_notification_repository::MailNotificationRepository;
-pub use mail_message_subtype_repository::MailMessageSubtypeRepository;
-pub use mail_message_reaction_repository::MailMessageReactionRepository;
-pub use mail_followers_repository::MailFollowersRepository;
-pub use mail_presence_repository::MailPresenceRepository;
 pub use mail_blacklist_repository::MailBlacklistRepository;
-pub use mail_tracking_value_repository::MailTrackingValueRepository;
-pub use discuss_channel_repository::DiscussChannelRepository;
-pub use discuss_channel_member_repository::DiscussChannelMemberRepository;
-pub use mail_guest_repository::MailGuestRepository;
-pub use mail_server_repository::MailServerRepository;
-pub use fetchmail_server_repository::FetchmailServerRepository;
+pub use mail_followers_repository::MailFollowersRepository;
 pub use mail_gateway_allowed_repository::MailGatewayAllowedRepository;
-pub use phone_blacklist_repository::PhoneBlacklistRepository;
+pub use mail_guest_repository::MailGuestRepository;
+pub use mail_message_attachment_repository::MailMessageAttachmentRepository;
+pub use mail_message_reaction_repository::MailMessageReactionRepository;
+pub use mail_message_repository::MailMessageRepository;
 pub use mail_message_schedule_repository::MailMessageScheduleRepository;
+pub use mail_message_star_repository::MailMessageStarRepository;
+pub use mail_message_subtype_repository::MailMessageSubtypeRepository;
+pub use mail_notification_repository::MailNotificationRepository;
+pub use mail_presence_repository::MailPresenceRepository;
+pub use mail_repository::MailRepository;
 pub use mail_scheduled_message_repository::MailScheduledMessageRepository;
+pub use mail_server_repository::MailServerRepository;
+pub use mail_tracking_value_repository::MailTrackingValueRepository;
+pub use phone_blacklist_repository::PhoneBlacklistRepository;
 pub use sms_repository::SmsRepository;
 pub use sms_template_repository::SmsTemplateRepository;
 pub use sms_tracker_repository::SmsTrackerRepository;
 
 // Re-export backbone-orm types
 pub use backbone_orm::repository::{
-    DatabaseOperations, PostgresRepository,
-    PaginationParams, PaginationInfo, PaginatedResult,
-    FilterParams, FilterCondition, SortParams, SortDirection,
+    DatabaseOperations, FilterCondition, FilterParams, PaginatedResult, PaginationInfo,
+    PaginationParams, PostgresRepository, SortDirection, SortParams,
 };
 
 // Re-export custom persistence types

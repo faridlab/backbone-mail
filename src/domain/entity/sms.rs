@@ -1,23 +1,31 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use uuid::Uuid;
 
-use super::SmsState;
-use super::SmsFailureType;
 use super::AuditMetadata;
+use super::SmsFailureType;
+use super::SmsState;
 
-use crate::domain::state_machine::{SmsHooksStateMachine, SmsHooksState, StateMachineError};
+use crate::domain::state_machine::{SmsHooksState, SmsHooksStateMachine, StateMachineError};
 
-/// Strongly-typed ID for Sms
+/// Strongly-typed ID for `Sms`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct SmsId(pub Uuid);
 
 impl SmsId {
-    pub fn new(id: Uuid) -> Self { Self(id) }
-    pub fn generate() -> Self { Self(Uuid::new_v4()) }
-    pub fn into_inner(self) -> Uuid { self.0 }
+    #[must_use]
+    pub fn new(id: Uuid) -> Self {
+        Self(id)
+    }
+    #[must_use]
+    pub fn generate() -> Self {
+        Self(Uuid::new_v4())
+    }
+    #[must_use]
+    pub fn into_inner(self) -> Uuid {
+        self.0
+    }
 }
 
 impl std::fmt::Display for SmsId {
@@ -34,23 +42,31 @@ impl std::str::FromStr for SmsId {
 }
 
 impl From<Uuid> for SmsId {
-    fn from(id: Uuid) -> Self { Self(id) }
+    fn from(id: Uuid) -> Self {
+        Self(id)
+    }
 }
 
 impl From<SmsId> for Uuid {
-    fn from(id: SmsId) -> Self { id.0 }
+    fn from(id: SmsId) -> Self {
+        id.0
+    }
 }
 
 impl AsRef<Uuid> for SmsId {
-    fn as_ref(&self) -> &Uuid { &self.0 }
+    fn as_ref(&self) -> &Uuid {
+        &self.0
+    }
 }
 
 impl std::ops::Deref for SmsId {
     type Target = Uuid;
-    fn deref(&self) -> &Self::Target { &self.0 }
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Sms {
     pub id: Uuid,
     pub uuid: String,
@@ -62,17 +78,18 @@ pub struct Sms {
     pub mail_message_id: Option<Uuid>,
     pub iap_status_code: Option<i32>,
     #[serde(default)]
-    #[sqlx(json)]
     pub metadata: AuditMetadata,
 }
 
 impl Sms {
-    /// Create a builder for Sms
+    /// Create a builder for `Sms`
+    #[must_use]
     pub fn builder() -> SmsBuilder {
         <SmsBuilder as Default>::default()
     }
 
-    /// Create a new Sms with required fields
+    /// Create a new `Sms` with required fields
+    #[must_use]
     pub fn new(uuid: String, number: String, body: String, state: SmsState) -> Self {
         Self {
             id: Uuid::new_v4(),
@@ -89,79 +106,92 @@ impl Sms {
     }
 
     /// Get the entity's unique identifier
+    #[must_use]
     pub fn id(&self) -> &Uuid {
         &self.id
     }
 
     /// Get a strongly-typed ID for this entity
+    #[must_use]
     pub fn typed_id(&self) -> SmsId {
         SmsId(self.id)
     }
 
     /// Get when this entity was created
+    #[must_use]
     pub fn created_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.created_at.as_ref()
     }
 
     /// Get when this entity was last updated
+    #[must_use]
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.updated_at.as_ref()
     }
 
     /// Check if this entity is soft deleted
+    #[must_use]
     pub fn is_deleted(&self) -> bool {
         self.metadata.deleted_at.is_some()
     }
 
     /// Check if this entity is active (not deleted)
+    #[must_use]
     pub fn is_active(&self) -> bool {
         self.metadata.deleted_at.is_none()
     }
 
     /// Get when this entity was deleted
+    #[must_use]
     pub fn deleted_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.deleted_at.as_ref()
     }
 
     /// Get who created this entity
+    #[must_use]
     pub fn created_by(&self) -> Option<&Uuid> {
         self.metadata.created_by.as_ref()
     }
 
     /// Get who last updated this entity
+    #[must_use]
     pub fn updated_by(&self) -> Option<&Uuid> {
         self.metadata.updated_by.as_ref()
     }
 
     /// Get who deleted this entity
+    #[must_use]
     pub fn deleted_by(&self) -> Option<&Uuid> {
         self.metadata.deleted_by.as_ref()
     }
-
 
     // ==========================================================
     // Fluent Setters (with_* for optional fields)
     // ==========================================================
 
-    /// Set the failure_type field (chainable)
+    /// Set the `failure_type` field (chainable)
+    #[must_use]
     pub fn with_failure_type(mut self, value: SmsFailureType) -> Self {
         self.failure_type = Some(value);
         self
     }
 
-    /// Set the error_message field (chainable)
+    /// Set the `error_message` field (chainable)
+    #[must_use]
     pub fn with_error_message(mut self, value: String) -> Self {
         self.error_message = Some(value);
         self
     }
 
-    /// Set the mail_message_id field (chainable)
+    /// Set the `mail_message_id` field (chainable)
+    #[must_use]
     pub fn with_mail_message_id(mut self, value: Uuid) -> Self {
         self.mail_message_id = Some(value);
         self
     }
 
-    /// Set the iap_status_code field (chainable)
+    /// Set the `iap_status_code` field (chainable)
+    #[must_use]
     pub fn with_iap_status_code(mut self, value: i32) -> Self {
         self.iap_status_code = Some(value);
         self
@@ -171,7 +201,9 @@ impl Sms {
     // State Machine
     // ==========================================================
 
-    /// Transition to a new state via the state state machine.
+    /// Transition to a new state via the `state` state machine.
+    ///
+    /// # Errors
     ///
     /// Returns `Err` if the transition is not permitted from the current state.
     /// Use this method instead of assigning `self.state` directly.
@@ -179,8 +211,10 @@ impl Sms {
         let current = self.state.to_string().parse::<SmsHooksState>()?;
         let mut sm = SmsHooksStateMachine::from_state(current);
         sm.transition_to_state(new_state)?;
-        self.state = new_state.to_string().parse::<SmsState>()
-            .map_err(|e| StateMachineError::InvalidState(e.to_string()))?;
+        self.state = new_state
+            .to_string()
+            .parse::<SmsState>()
+            .map_err(StateMachineError::InvalidState)?;
         Ok(())
     }
 
@@ -193,31 +227,44 @@ impl Sms {
         for (key, value) in fields {
             match key.as_str() {
                 "uuid" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.uuid = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.uuid = v;
+                    }
                 }
                 "number" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.number = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.number = v;
+                    }
                 }
                 "body" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.body = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.body = v;
+                    }
                 }
                 "failure_type" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.failure_type = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.failure_type = v;
+                    }
                 }
                 "error_message" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.error_message = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.error_message = v;
+                    }
                 }
                 "mail_message_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.mail_message_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.mail_message_id = v;
+                    }
                 }
                 "iap_status_code" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.iap_status_code = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.iap_status_code = v;
+                    }
                 }
                 _ => {} // ignore unknown fields
             }
         }
     }
-
 }
 
 impl super::Entity for Sms {
@@ -240,17 +287,19 @@ impl backbone_core::PersistentEntity for Sms {
         &["state"]
     }
     fn references() -> &'static [backbone_core::Reference] {
-        const REFERENCES: &[backbone_core::Reference] = &[
-            backbone_core::Reference::new("mail_message_id", "messaging.mail_messages", "id"),
-        ];
+        const REFERENCES: &[backbone_core::Reference] = &[backbone_core::Reference::new(
+            "mail_message_id",
+            "messaging.mail_messages",
+            "id",
+        )];
         REFERENCES
     }
     fn entity_id(&self) -> String {
         self.id.to_string()
     }
     fn set_entity_id(&mut self, id: String) {
-        if let Ok(uuid) = uuid::Uuid::parse_str(&id) {
-            self.id = uuid;
+        if let Ok(key) = uuid::Uuid::parse_str(&id) {
+            self.id = key;
         }
     }
     fn created_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -290,10 +339,10 @@ impl backbone_orm::EntityRepoMeta for Sms {
     }
 }
 
-/// Builder for Sms entity
+/// Builder for the `Sms` entity
 ///
-/// Provides a fluent API for constructing Sms instances.
-/// System fields (id, metadata, timestamps) are auto-initialized.
+/// Provides a fluent API for constructing `Sms` instances.
+/// System fields (`id`, `metadata`, timestamps) are auto-initialized.
 #[derive(Debug, Clone, Default)]
 pub struct SmsBuilder {
     uuid: Option<String>,
@@ -307,60 +356,72 @@ pub struct SmsBuilder {
 }
 
 impl SmsBuilder {
-    /// Set the uuid field (required)
+    /// Set the `uuid` field (required)
+    #[must_use]
     pub fn uuid(mut self, value: String) -> Self {
         self.uuid = Some(value);
         self
     }
 
-    /// Set the number field (required)
+    /// Set the `number` field (required)
+    #[must_use]
     pub fn number(mut self, value: String) -> Self {
         self.number = Some(value);
         self
     }
 
-    /// Set the body field (required)
+    /// Set the `body` field (required)
+    #[must_use]
     pub fn body(mut self, value: String) -> Self {
         self.body = Some(value);
         self
     }
 
-    /// Set the state field (default: `SmsState::default()`)
+    /// Set the `state` field (default: `SmsState::default()`)
+    #[must_use]
     pub fn state(mut self, value: SmsState) -> Self {
         self.state = Some(value);
         self
     }
 
-    /// Set the failure_type field (optional)
+    /// Set the `failure_type` field (optional)
+    #[must_use]
     pub fn failure_type(mut self, value: SmsFailureType) -> Self {
         self.failure_type = Some(value);
         self
     }
 
-    /// Set the error_message field (optional)
+    /// Set the `error_message` field (optional)
+    #[must_use]
     pub fn error_message(mut self, value: String) -> Self {
         self.error_message = Some(value);
         self
     }
 
-    /// Set the mail_message_id field (optional)
+    /// Set the `mail_message_id` field (optional)
+    #[must_use]
     pub fn mail_message_id(mut self, value: Uuid) -> Self {
         self.mail_message_id = Some(value);
         self
     }
 
-    /// Set the iap_status_code field (optional)
+    /// Set the `iap_status_code` field (optional)
+    #[must_use]
     pub fn iap_status_code(mut self, value: i32) -> Self {
         self.iap_status_code = Some(value);
         self
     }
 
-    /// Build the Sms entity
+    /// Build the `Sms` entity
     ///
-    /// Returns Err if any required field without a default is missing.
+    /// # Errors
+    ///
+    /// Returns `Err` if any required field without a default is missing.
     pub fn build(self) -> Result<Sms, String> {
         let uuid = self.uuid.ok_or_else(|| "uuid is required".to_string())?;
-        let number = self.number.ok_or_else(|| "number is required".to_string())?;
+        let number = self
+            .number
+            .ok_or_else(|| "number is required".to_string())?;
         let body = self.body.ok_or_else(|| "body is required".to_string())?;
 
         Ok(Sms {

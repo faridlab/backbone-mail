@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "smtp_authentication", rename_all = "snake_case")]
 pub enum SmtpAuthentication {
+    #[default]
     Login,
     Certificate,
 }
@@ -29,13 +28,7 @@ impl FromStr for SmtpAuthentication {
         match s.to_lowercase().as_str() {
             "login" => Ok(Self::Login),
             "certificate" => Ok(Self::Certificate),
-            _ => Err(format!("Unknown SmtpAuthentication variant: {}", s)),
+            _ => Err(format!("Unknown SmtpAuthentication variant: {s}")),
         }
-    }
-}
-
-impl Default for SmtpAuthentication {
-    fn default() -> Self {
-        Self::Login
     }
 }

@@ -1,20 +1,28 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use uuid::Uuid;
 
-use super::FetchmailState;
 use super::AuditMetadata;
+use super::FetchmailState;
 
-/// Strongly-typed ID for FetchmailServer
+/// Strongly-typed ID for `FetchmailServer`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct FetchmailServerId(pub Uuid);
 
 impl FetchmailServerId {
-    pub fn new(id: Uuid) -> Self { Self(id) }
-    pub fn generate() -> Self { Self(Uuid::new_v4()) }
-    pub fn into_inner(self) -> Uuid { self.0 }
+    #[must_use]
+    pub fn new(id: Uuid) -> Self {
+        Self(id)
+    }
+    #[must_use]
+    pub fn generate() -> Self {
+        Self(Uuid::new_v4())
+    }
+    #[must_use]
+    pub fn into_inner(self) -> Uuid {
+        self.0
+    }
 }
 
 impl std::fmt::Display for FetchmailServerId {
@@ -31,23 +39,31 @@ impl std::str::FromStr for FetchmailServerId {
 }
 
 impl From<Uuid> for FetchmailServerId {
-    fn from(id: Uuid) -> Self { Self(id) }
+    fn from(id: Uuid) -> Self {
+        Self(id)
+    }
 }
 
 impl From<FetchmailServerId> for Uuid {
-    fn from(id: FetchmailServerId) -> Self { id.0 }
+    fn from(id: FetchmailServerId) -> Self {
+        id.0
+    }
 }
 
 impl AsRef<Uuid> for FetchmailServerId {
-    fn as_ref(&self) -> &Uuid { &self.0 }
+    fn as_ref(&self) -> &Uuid {
+        &self.0
+    }
 }
 
 impl std::ops::Deref for FetchmailServerId {
     type Target = Uuid;
-    fn deref(&self) -> &Self::Target { &self.0 }
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FetchmailServer {
     pub id: Uuid,
     pub name: String,
@@ -60,18 +76,25 @@ pub struct FetchmailServer {
     pub error_at: Option<DateTime<Utc>>,
     pub error_message: Option<String>,
     #[serde(default)]
-    #[sqlx(json)]
     pub metadata: AuditMetadata,
 }
 
 impl FetchmailServer {
-    /// Create a builder for FetchmailServer
+    /// Create a builder for `FetchmailServer`
+    #[must_use]
     pub fn builder() -> FetchmailServerBuilder {
         <FetchmailServerBuilder as Default>::default()
     }
 
-    /// Create a new FetchmailServer with required fields
-    pub fn new(name: String, active: bool, state: FetchmailState, priority: i32, token_hash: String) -> Self {
+    /// Create a new `FetchmailServer` with required fields
+    #[must_use]
+    pub fn new(
+        name: String,
+        active: bool,
+        state: FetchmailState,
+        priority: i32,
+        token_hash: String,
+    ) -> Self {
         Self {
             id: Uuid::new_v4(),
             name,
@@ -88,79 +111,92 @@ impl FetchmailServer {
     }
 
     /// Get the entity's unique identifier
+    #[must_use]
     pub fn id(&self) -> &Uuid {
         &self.id
     }
 
     /// Get a strongly-typed ID for this entity
+    #[must_use]
     pub fn typed_id(&self) -> FetchmailServerId {
         FetchmailServerId(self.id)
     }
 
     /// Get when this entity was created
+    #[must_use]
     pub fn created_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.created_at.as_ref()
     }
 
     /// Get when this entity was last updated
+    #[must_use]
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.updated_at.as_ref()
     }
 
     /// Check if this entity is soft deleted
+    #[must_use]
     pub fn is_deleted(&self) -> bool {
         self.metadata.deleted_at.is_some()
     }
 
     /// Check if this entity is active (not deleted)
+    #[must_use]
     pub fn is_active(&self) -> bool {
         self.metadata.deleted_at.is_none()
     }
 
     /// Get when this entity was deleted
+    #[must_use]
     pub fn deleted_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.deleted_at.as_ref()
     }
 
     /// Get who created this entity
+    #[must_use]
     pub fn created_by(&self) -> Option<&Uuid> {
         self.metadata.created_by.as_ref()
     }
 
     /// Get who last updated this entity
+    #[must_use]
     pub fn updated_by(&self) -> Option<&Uuid> {
         self.metadata.updated_by.as_ref()
     }
 
     /// Get who deleted this entity
+    #[must_use]
     pub fn deleted_by(&self) -> Option<&Uuid> {
         self.metadata.deleted_by.as_ref()
     }
-
 
     // ==========================================================
     // Fluent Setters (with_* for optional fields)
     // ==========================================================
 
-    /// Set the default_thread_model field (chainable)
+    /// Set the `default_thread_model` field (chainable)
+    #[must_use]
     pub fn with_default_thread_model(mut self, value: String) -> Self {
         self.default_thread_model = Some(value);
         self
     }
 
-    /// Set the last_fetch_at field (chainable)
+    /// Set the `last_fetch_at` field (chainable)
+    #[must_use]
     pub fn with_last_fetch_at(mut self, value: DateTime<Utc>) -> Self {
         self.last_fetch_at = Some(value);
         self
     }
 
-    /// Set the error_at field (chainable)
+    /// Set the `error_at` field (chainable)
+    #[must_use]
     pub fn with_error_at(mut self, value: DateTime<Utc>) -> Self {
         self.error_at = Some(value);
         self
     }
 
-    /// Set the error_message field (chainable)
+    /// Set the `error_message` field (chainable)
+    #[must_use]
     pub fn with_error_message(mut self, value: String) -> Self {
         self.error_message = Some(value);
         self
@@ -175,37 +211,54 @@ impl FetchmailServer {
         for (key, value) in fields {
             match key.as_str() {
                 "name" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.name = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.name = v;
+                    }
                 }
                 "active" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.active = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.active = v;
+                    }
                 }
                 "state" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.state = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.state = v;
+                    }
                 }
                 "default_thread_model" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.default_thread_model = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.default_thread_model = v;
+                    }
                 }
                 "priority" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.priority = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.priority = v;
+                    }
                 }
                 "token_hash" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.token_hash = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.token_hash = v;
+                    }
                 }
                 "last_fetch_at" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.last_fetch_at = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.last_fetch_at = v;
+                    }
                 }
                 "error_at" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.error_at = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.error_at = v;
+                    }
                 }
                 "error_message" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.error_message = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.error_message = v;
+                    }
                 }
                 _ => {} // ignore unknown fields
             }
         }
     }
-
 }
 
 impl super::Entity for FetchmailServer {
@@ -228,8 +281,8 @@ impl backbone_core::PersistentEntity for FetchmailServer {
         self.id.to_string()
     }
     fn set_entity_id(&mut self, id: String) {
-        if let Ok(uuid) = uuid::Uuid::parse_str(&id) {
-            self.id = uuid;
+        if let Ok(key) = uuid::Uuid::parse_str(&id) {
+            self.id = key;
         }
     }
     fn created_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -269,10 +322,10 @@ impl backbone_orm::EntityRepoMeta for FetchmailServer {
     }
 }
 
-/// Builder for FetchmailServer entity
+/// Builder for the `FetchmailServer` entity
 ///
-/// Provides a fluent API for constructing FetchmailServer instances.
-/// System fields (id, metadata, timestamps) are auto-initialized.
+/// Provides a fluent API for constructing `FetchmailServer` instances.
+/// System fields (`id`, `metadata`, timestamps) are auto-initialized.
 #[derive(Debug, Clone, Default)]
 pub struct FetchmailServerBuilder {
     name: Option<String>,
@@ -287,66 +340,79 @@ pub struct FetchmailServerBuilder {
 }
 
 impl FetchmailServerBuilder {
-    /// Set the name field (required)
+    /// Set the `name` field (required)
+    #[must_use]
     pub fn name(mut self, value: String) -> Self {
         self.name = Some(value);
         self
     }
 
-    /// Set the active field (default: `true`)
+    /// Set the `active` field (default: `true`)
+    #[must_use]
     pub fn active(mut self, value: bool) -> Self {
         self.active = Some(value);
         self
     }
 
-    /// Set the state field (default: `FetchmailState::default()`)
+    /// Set the `state` field (default: `FetchmailState::default()`)
+    #[must_use]
     pub fn state(mut self, value: FetchmailState) -> Self {
         self.state = Some(value);
         self
     }
 
-    /// Set the default_thread_model field (optional)
+    /// Set the `default_thread_model` field (optional)
+    #[must_use]
     pub fn default_thread_model(mut self, value: String) -> Self {
         self.default_thread_model = Some(value);
         self
     }
 
-    /// Set the priority field (default: `5`)
+    /// Set the `priority` field (default: `5`)
+    #[must_use]
     pub fn priority(mut self, value: i32) -> Self {
         self.priority = Some(value);
         self
     }
 
-    /// Set the token_hash field (required)
+    /// Set the `token_hash` field (required)
+    #[must_use]
     pub fn token_hash(mut self, value: String) -> Self {
         self.token_hash = Some(value);
         self
     }
 
-    /// Set the last_fetch_at field (optional)
+    /// Set the `last_fetch_at` field (optional)
+    #[must_use]
     pub fn last_fetch_at(mut self, value: DateTime<Utc>) -> Self {
         self.last_fetch_at = Some(value);
         self
     }
 
-    /// Set the error_at field (optional)
+    /// Set the `error_at` field (optional)
+    #[must_use]
     pub fn error_at(mut self, value: DateTime<Utc>) -> Self {
         self.error_at = Some(value);
         self
     }
 
-    /// Set the error_message field (optional)
+    /// Set the `error_message` field (optional)
+    #[must_use]
     pub fn error_message(mut self, value: String) -> Self {
         self.error_message = Some(value);
         self
     }
 
-    /// Build the FetchmailServer entity
+    /// Build the `FetchmailServer` entity
     ///
-    /// Returns Err if any required field without a default is missing.
+    /// # Errors
+    ///
+    /// Returns `Err` if any required field without a default is missing.
     pub fn build(self) -> Result<FetchmailServer, String> {
         let name = self.name.ok_or_else(|| "name is required".to_string())?;
-        let token_hash = self.token_hash.ok_or_else(|| "token_hash is required".to_string())?;
+        let token_hash = self
+            .token_hash
+            .ok_or_else(|| "token_hash is required".to_string())?;
 
         Ok(FetchmailServer {
             id: Uuid::new_v4(),

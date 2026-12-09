@@ -1,25 +1,35 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use uuid::Uuid;
 
+use super::AuditMetadata;
 use super::MailActivityCategory;
 use super::MailActivityChainingType;
-use super::MailActivityDelayUnit;
 use super::MailActivityDelayFrom;
-use super::AuditMetadata;
+use super::MailActivityDelayUnit;
 
-use crate::domain::state_machine::{MailActivityTypeHooksStateMachine, MailActivityTypeHooksState, StateMachineError};
+use crate::domain::state_machine::{
+    MailActivityTypeHooksState, MailActivityTypeHooksStateMachine, StateMachineError,
+};
 
-/// Strongly-typed ID for MailActivityType
+/// Strongly-typed ID for `MailActivityType`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MailActivityTypeId(pub Uuid);
 
 impl MailActivityTypeId {
-    pub fn new(id: Uuid) -> Self { Self(id) }
-    pub fn generate() -> Self { Self(Uuid::new_v4()) }
-    pub fn into_inner(self) -> Uuid { self.0 }
+    #[must_use]
+    pub fn new(id: Uuid) -> Self {
+        Self(id)
+    }
+    #[must_use]
+    pub fn generate() -> Self {
+        Self(Uuid::new_v4())
+    }
+    #[must_use]
+    pub fn into_inner(self) -> Uuid {
+        self.0
+    }
 }
 
 impl std::fmt::Display for MailActivityTypeId {
@@ -36,23 +46,31 @@ impl std::str::FromStr for MailActivityTypeId {
 }
 
 impl From<Uuid> for MailActivityTypeId {
-    fn from(id: Uuid) -> Self { Self(id) }
+    fn from(id: Uuid) -> Self {
+        Self(id)
+    }
 }
 
 impl From<MailActivityTypeId> for Uuid {
-    fn from(id: MailActivityTypeId) -> Self { id.0 }
+    fn from(id: MailActivityTypeId) -> Self {
+        id.0
+    }
 }
 
 impl AsRef<Uuid> for MailActivityTypeId {
-    fn as_ref(&self) -> &Uuid { &self.0 }
+    fn as_ref(&self) -> &Uuid {
+        &self.0
+    }
 }
 
 impl std::ops::Deref for MailActivityTypeId {
     type Target = Uuid;
-    fn deref(&self) -> &Self::Target { &self.0 }
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MailActivityType {
     pub id: Uuid,
     pub name: String,
@@ -70,18 +88,26 @@ pub struct MailActivityType {
     pub res_model_id: Option<Uuid>,
     pub active: bool,
     #[serde(default)]
-    #[sqlx(json)]
     pub metadata: AuditMetadata,
 }
 
 impl MailActivityType {
-    /// Create a builder for MailActivityType
+    /// Create a builder for `MailActivityType`
+    #[must_use]
     pub fn builder() -> MailActivityTypeBuilder {
         <MailActivityTypeBuilder as Default>::default()
     }
 
-    /// Create a new MailActivityType with required fields
-    pub fn new(name: String, chaining_type: MailActivityChainingType, delay_count: i32, delay_unit: MailActivityDelayUnit, delay_from: MailActivityDelayFrom, active: bool) -> Self {
+    /// Create a new `MailActivityType` with required fields
+    #[must_use]
+    pub fn new(
+        name: String,
+        chaining_type: MailActivityChainingType,
+        delay_count: i32,
+        delay_unit: MailActivityDelayUnit,
+        delay_from: MailActivityDelayFrom,
+        active: bool,
+    ) -> Self {
         Self {
             id: Uuid::new_v4(),
             name,
@@ -103,103 +129,120 @@ impl MailActivityType {
     }
 
     /// Get the entity's unique identifier
+    #[must_use]
     pub fn id(&self) -> &Uuid {
         &self.id
     }
 
     /// Get a strongly-typed ID for this entity
+    #[must_use]
     pub fn typed_id(&self) -> MailActivityTypeId {
         MailActivityTypeId(self.id)
     }
 
     /// Get when this entity was created
+    #[must_use]
     pub fn created_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.created_at.as_ref()
     }
 
     /// Get when this entity was last updated
+    #[must_use]
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.updated_at.as_ref()
     }
 
     /// Check if this entity is soft deleted
+    #[must_use]
     pub fn is_deleted(&self) -> bool {
         self.metadata.deleted_at.is_some()
     }
 
     /// Check if this entity is active (not deleted)
+    #[must_use]
     pub fn is_active(&self) -> bool {
         self.metadata.deleted_at.is_none()
     }
 
     /// Get when this entity was deleted
+    #[must_use]
     pub fn deleted_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.deleted_at.as_ref()
     }
 
     /// Get who created this entity
+    #[must_use]
     pub fn created_by(&self) -> Option<&Uuid> {
         self.metadata.created_by.as_ref()
     }
 
     /// Get who last updated this entity
+    #[must_use]
     pub fn updated_by(&self) -> Option<&Uuid> {
         self.metadata.updated_by.as_ref()
     }
 
     /// Get who deleted this entity
+    #[must_use]
     pub fn deleted_by(&self) -> Option<&Uuid> {
         self.metadata.deleted_by.as_ref()
     }
-
 
     // ==========================================================
     // Fluent Setters (with_* for optional fields)
     // ==========================================================
 
-    /// Set the summary field (chainable)
+    /// Set the `summary` field (chainable)
+    #[must_use]
     pub fn with_summary(mut self, value: String) -> Self {
         self.summary = Some(value);
         self
     }
 
-    /// Set the note field (chainable)
+    /// Set the `note` field (chainable)
+    #[must_use]
     pub fn with_note(mut self, value: String) -> Self {
         self.note = Some(value);
         self
     }
 
-    /// Set the category field (chainable)
+    /// Set the `category` field (chainable)
+    #[must_use]
     pub fn with_category(mut self, value: MailActivityCategory) -> Self {
         self.category = Some(value);
         self
     }
 
-    /// Set the default_user_id field (chainable)
+    /// Set the `default_user_id` field (chainable)
+    #[must_use]
     pub fn with_default_user_id(mut self, value: Uuid) -> Self {
         self.default_user_id = Some(value);
         self
     }
 
-    /// Set the default_note field (chainable)
+    /// Set the `default_note` field (chainable)
+    #[must_use]
     pub fn with_default_note(mut self, value: String) -> Self {
         self.default_note = Some(value);
         self
     }
 
-    /// Set the icon field (chainable)
+    /// Set the `icon` field (chainable)
+    #[must_use]
     pub fn with_icon(mut self, value: String) -> Self {
         self.icon = Some(value);
         self
     }
 
-    /// Set the res_model field (chainable)
+    /// Set the `res_model` field (chainable)
+    #[must_use]
     pub fn with_res_model(mut self, value: String) -> Self {
         self.res_model = Some(value);
         self
     }
 
-    /// Set the res_model_id field (chainable)
+    /// Set the `res_model_id` field (chainable)
+    #[must_use]
     pub fn with_res_model_id(mut self, value: Uuid) -> Self {
         self.res_model_id = Some(value);
         self
@@ -209,16 +252,26 @@ impl MailActivityType {
     // State Machine
     // ==========================================================
 
-    /// Transition to a new state via the chaining_type state machine.
+    /// Transition to a new state via the `chaining_type` state machine.
+    ///
+    /// # Errors
     ///
     /// Returns `Err` if the transition is not permitted from the current state.
     /// Use this method instead of assigning `self.chaining_type` directly.
-    pub fn transition_to(&mut self, new_state: MailActivityTypeHooksState) -> Result<(), StateMachineError> {
-        let current = self.chaining_type.to_string().parse::<MailActivityTypeHooksState>()?;
+    pub fn transition_to(
+        &mut self,
+        new_state: MailActivityTypeHooksState,
+    ) -> Result<(), StateMachineError> {
+        let current = self
+            .chaining_type
+            .to_string()
+            .parse::<MailActivityTypeHooksState>()?;
         let mut sm = MailActivityTypeHooksStateMachine::from_state(current);
         sm.transition_to_state(new_state)?;
-        self.chaining_type = new_state.to_string().parse::<MailActivityChainingType>()
-            .map_err(|e| StateMachineError::InvalidState(e.to_string()))?;
+        self.chaining_type = new_state
+            .to_string()
+            .parse::<MailActivityChainingType>()
+            .map_err(StateMachineError::InvalidState)?;
         Ok(())
     }
 
@@ -231,49 +284,74 @@ impl MailActivityType {
         for (key, value) in fields {
             match key.as_str() {
                 "name" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.name = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.name = v;
+                    }
                 }
                 "summary" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.summary = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.summary = v;
+                    }
                 }
                 "note" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.note = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.note = v;
+                    }
                 }
                 "category" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.category = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.category = v;
+                    }
                 }
                 "delay_count" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.delay_count = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.delay_count = v;
+                    }
                 }
                 "delay_unit" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.delay_unit = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.delay_unit = v;
+                    }
                 }
                 "delay_from" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.delay_from = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.delay_from = v;
+                    }
                 }
                 "default_user_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.default_user_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.default_user_id = v;
+                    }
                 }
                 "default_note" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.default_note = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.default_note = v;
+                    }
                 }
                 "icon" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.icon = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.icon = v;
+                    }
                 }
                 "res_model" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.res_model = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.res_model = v;
+                    }
                 }
                 "res_model_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.res_model_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.res_model_id = v;
+                    }
                 }
                 "active" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.active = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.active = v;
+                    }
                 }
                 _ => {} // ignore unknown fields
             }
         }
     }
-
 }
 
 impl super::Entity for MailActivityType {
@@ -296,17 +374,19 @@ impl backbone_core::PersistentEntity for MailActivityType {
         &["chaining_type"]
     }
     fn references() -> &'static [backbone_core::Reference] {
-        const REFERENCES: &[backbone_core::Reference] = &[
-            backbone_core::Reference::new("default_user_id", "users", "id"),
-        ];
+        const REFERENCES: &[backbone_core::Reference] = &[backbone_core::Reference::new(
+            "default_user_id",
+            "users",
+            "id",
+        )];
         REFERENCES
     }
     fn entity_id(&self) -> String {
         self.id.to_string()
     }
     fn set_entity_id(&mut self, id: String) {
-        if let Ok(uuid) = uuid::Uuid::parse_str(&id) {
-            self.id = uuid;
+        if let Ok(key) = uuid::Uuid::parse_str(&id) {
+            self.id = key;
         }
     }
     fn created_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -336,9 +416,18 @@ impl backbone_orm::EntityRepoMeta for MailActivityType {
         m.insert("default_user_id".to_string(), "uuid".to_string());
         m.insert("res_model_id".to_string(), "uuid".to_string());
         m.insert("category".to_string(), "mail_activity_category".to_string());
-        m.insert("chaining_type".to_string(), "mail_activity_chaining_type".to_string());
-        m.insert("delay_unit".to_string(), "mail_activity_delay_unit".to_string());
-        m.insert("delay_from".to_string(), "mail_activity_delay_from".to_string());
+        m.insert(
+            "chaining_type".to_string(),
+            "mail_activity_chaining_type".to_string(),
+        );
+        m.insert(
+            "delay_unit".to_string(),
+            "mail_activity_delay_unit".to_string(),
+        );
+        m.insert(
+            "delay_from".to_string(),
+            "mail_activity_delay_from".to_string(),
+        );
         m
     }
     fn search_fields() -> &'static [&'static str] {
@@ -346,10 +435,10 @@ impl backbone_orm::EntityRepoMeta for MailActivityType {
     }
 }
 
-/// Builder for MailActivityType entity
+/// Builder for the `MailActivityType` entity
 ///
-/// Provides a fluent API for constructing MailActivityType instances.
-/// System fields (id, metadata, timestamps) are auto-initialized.
+/// Provides a fluent API for constructing `MailActivityType` instances.
+/// System fields (`id`, `metadata`, timestamps) are auto-initialized.
 #[derive(Debug, Clone, Default)]
 pub struct MailActivityTypeBuilder {
     name: Option<String>,
@@ -369,93 +458,109 @@ pub struct MailActivityTypeBuilder {
 }
 
 impl MailActivityTypeBuilder {
-    /// Set the name field (required)
+    /// Set the `name` field (required)
+    #[must_use]
     pub fn name(mut self, value: String) -> Self {
         self.name = Some(value);
         self
     }
 
-    /// Set the summary field (optional)
+    /// Set the `summary` field (optional)
+    #[must_use]
     pub fn summary(mut self, value: String) -> Self {
         self.summary = Some(value);
         self
     }
 
-    /// Set the note field (optional)
+    /// Set the `note` field (optional)
+    #[must_use]
     pub fn note(mut self, value: String) -> Self {
         self.note = Some(value);
         self
     }
 
-    /// Set the category field (optional)
+    /// Set the `category` field (optional)
+    #[must_use]
     pub fn category(mut self, value: MailActivityCategory) -> Self {
         self.category = Some(value);
         self
     }
 
-    /// Set the chaining_type field (default: `MailActivityChainingType::default()`)
+    /// Set the `chaining_type` field (default: `MailActivityChainingType::default()`)
+    #[must_use]
     pub fn chaining_type(mut self, value: MailActivityChainingType) -> Self {
         self.chaining_type = Some(value);
         self
     }
 
-    /// Set the delay_count field (default: `0`)
+    /// Set the `delay_count` field (default: `0`)
+    #[must_use]
     pub fn delay_count(mut self, value: i32) -> Self {
         self.delay_count = Some(value);
         self
     }
 
-    /// Set the delay_unit field (default: `MailActivityDelayUnit::default()`)
+    /// Set the `delay_unit` field (default: `MailActivityDelayUnit::default()`)
+    #[must_use]
     pub fn delay_unit(mut self, value: MailActivityDelayUnit) -> Self {
         self.delay_unit = Some(value);
         self
     }
 
-    /// Set the delay_from field (default: `MailActivityDelayFrom::default()`)
+    /// Set the `delay_from` field (default: `MailActivityDelayFrom::default()`)
+    #[must_use]
     pub fn delay_from(mut self, value: MailActivityDelayFrom) -> Self {
         self.delay_from = Some(value);
         self
     }
 
-    /// Set the default_user_id field (optional)
+    /// Set the `default_user_id` field (optional)
+    #[must_use]
     pub fn default_user_id(mut self, value: Uuid) -> Self {
         self.default_user_id = Some(value);
         self
     }
 
-    /// Set the default_note field (optional)
+    /// Set the `default_note` field (optional)
+    #[must_use]
     pub fn default_note(mut self, value: String) -> Self {
         self.default_note = Some(value);
         self
     }
 
-    /// Set the icon field (optional)
+    /// Set the `icon` field (optional)
+    #[must_use]
     pub fn icon(mut self, value: String) -> Self {
         self.icon = Some(value);
         self
     }
 
-    /// Set the res_model field (optional)
+    /// Set the `res_model` field (optional)
+    #[must_use]
     pub fn res_model(mut self, value: String) -> Self {
         self.res_model = Some(value);
         self
     }
 
-    /// Set the res_model_id field (optional)
+    /// Set the `res_model_id` field (optional)
+    #[must_use]
     pub fn res_model_id(mut self, value: Uuid) -> Self {
         self.res_model_id = Some(value);
         self
     }
 
-    /// Set the active field (default: `true`)
+    /// Set the `active` field (default: `true`)
+    #[must_use]
     pub fn active(mut self, value: bool) -> Self {
         self.active = Some(value);
         self
     }
 
-    /// Build the MailActivityType entity
+    /// Build the `MailActivityType` entity
     ///
-    /// Returns Err if any required field without a default is missing.
+    /// # Errors
+    ///
+    /// Returns `Err` if any required field without a default is missing.
     pub fn build(self) -> Result<MailActivityType, String> {
         let name = self.name.ok_or_else(|| "name is required".to_string())?;
 

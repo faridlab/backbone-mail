@@ -1,16 +1,15 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_activity_category", rename_all = "snake_case")]
 pub enum MailActivityCategory {
     UploadInvoice,
     Phonecall,
+    #[default]
     Meeting,
 }
 
@@ -32,13 +31,7 @@ impl FromStr for MailActivityCategory {
             "upload_invoice" => Ok(Self::UploadInvoice),
             "phonecall" => Ok(Self::Phonecall),
             "meeting" => Ok(Self::Meeting),
-            _ => Err(format!("Unknown MailActivityCategory variant: {}", s)),
+            _ => Err(format!("Unknown MailActivityCategory variant: {s}")),
         }
-    }
-}
-
-impl Default for MailActivityCategory {
-    fn default() -> Self {
-        Self::Meeting
     }
 }

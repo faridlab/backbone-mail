@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_message_type", rename_all = "snake_case")]
 pub enum MailMessageType {
     Email,
+    #[default]
     Comment,
     Notification,
     Sms,
@@ -35,13 +34,7 @@ impl FromStr for MailMessageType {
             "comment" => Ok(Self::Comment),
             "notification" => Ok(Self::Notification),
             "sms" => Ok(Self::Sms),
-            _ => Err(format!("Unknown MailMessageType variant: {}", s)),
+            _ => Err(format!("Unknown MailMessageType variant: {s}")),
         }
-    }
-}
-
-impl Default for MailMessageType {
-    fn default() -> Self {
-        Self::Comment
     }
 }

@@ -1,20 +1,28 @@
-use chrono::{DateTime, Utc, NaiveDate};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use uuid::Uuid;
 
-use super::MailActivityState;
 use super::AuditMetadata;
+use super::MailActivityState;
 
-/// Strongly-typed ID for MailActivity
+/// Strongly-typed ID for `MailActivity`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MailActivityId(pub Uuid);
 
 impl MailActivityId {
-    pub fn new(id: Uuid) -> Self { Self(id) }
-    pub fn generate() -> Self { Self(Uuid::new_v4()) }
-    pub fn into_inner(self) -> Uuid { self.0 }
+    #[must_use]
+    pub fn new(id: Uuid) -> Self {
+        Self(id)
+    }
+    #[must_use]
+    pub fn generate() -> Self {
+        Self(Uuid::new_v4())
+    }
+    #[must_use]
+    pub fn into_inner(self) -> Uuid {
+        self.0
+    }
 }
 
 impl std::fmt::Display for MailActivityId {
@@ -31,23 +39,31 @@ impl std::str::FromStr for MailActivityId {
 }
 
 impl From<Uuid> for MailActivityId {
-    fn from(id: Uuid) -> Self { Self(id) }
+    fn from(id: Uuid) -> Self {
+        Self(id)
+    }
 }
 
 impl From<MailActivityId> for Uuid {
-    fn from(id: MailActivityId) -> Self { id.0 }
+    fn from(id: MailActivityId) -> Self {
+        id.0
+    }
 }
 
 impl AsRef<Uuid> for MailActivityId {
-    fn as_ref(&self) -> &Uuid { &self.0 }
+    fn as_ref(&self) -> &Uuid {
+        &self.0
+    }
 }
 
 impl std::ops::Deref for MailActivityId {
     type Target = Uuid;
-    fn deref(&self) -> &Self::Target { &self.0 }
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MailActivity {
     pub id: Uuid,
     pub res_model: String,
@@ -65,18 +81,27 @@ pub struct MailActivity {
     pub chained_next_activity: Option<serde_json::Value>,
     pub calendar_event_id: Option<Uuid>,
     #[serde(default)]
-    #[sqlx(json)]
     pub metadata: AuditMetadata,
 }
 
 impl MailActivity {
-    /// Create a builder for MailActivity
+    /// Create a builder for `MailActivity`
+    #[must_use]
     pub fn builder() -> MailActivityBuilder {
         <MailActivityBuilder as Default>::default()
     }
 
-    /// Create a new MailActivity with required fields
-    pub fn new(res_model: String, res_id: Uuid, date_deadline: NaiveDate, user_id: Uuid, state: MailActivityState, active: bool, has_recommended_activities: bool) -> Self {
+    /// Create a new `MailActivity` with required fields
+    #[must_use]
+    pub fn new(
+        res_model: String,
+        res_id: Uuid,
+        date_deadline: NaiveDate,
+        user_id: Uuid,
+        state: MailActivityState,
+        active: bool,
+        has_recommended_activities: bool,
+    ) -> Self {
         Self {
             id: Uuid::new_v4(),
             res_model,
@@ -98,97 +123,113 @@ impl MailActivity {
     }
 
     /// Get the entity's unique identifier
+    #[must_use]
     pub fn id(&self) -> &Uuid {
         &self.id
     }
 
     /// Get a strongly-typed ID for this entity
+    #[must_use]
     pub fn typed_id(&self) -> MailActivityId {
         MailActivityId(self.id)
     }
 
     /// Get when this entity was created
+    #[must_use]
     pub fn created_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.created_at.as_ref()
     }
 
     /// Get when this entity was last updated
+    #[must_use]
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.updated_at.as_ref()
     }
 
     /// Check if this entity is soft deleted
+    #[must_use]
     pub fn is_deleted(&self) -> bool {
         self.metadata.deleted_at.is_some()
     }
 
     /// Check if this entity is active (not deleted)
+    #[must_use]
     pub fn is_active(&self) -> bool {
         self.metadata.deleted_at.is_none()
     }
 
     /// Get when this entity was deleted
+    #[must_use]
     pub fn deleted_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.deleted_at.as_ref()
     }
 
     /// Get who created this entity
+    #[must_use]
     pub fn created_by(&self) -> Option<&Uuid> {
         self.metadata.created_by.as_ref()
     }
 
     /// Get who last updated this entity
+    #[must_use]
     pub fn updated_by(&self) -> Option<&Uuid> {
         self.metadata.updated_by.as_ref()
     }
 
     /// Get who deleted this entity
+    #[must_use]
     pub fn deleted_by(&self) -> Option<&Uuid> {
         self.metadata.deleted_by.as_ref()
     }
-
 
     // ==========================================================
     // Fluent Setters (with_* for optional fields)
     // ==========================================================
 
-    /// Set the res_model_id field (chainable)
+    /// Set the `res_model_id` field (chainable)
+    #[must_use]
     pub fn with_res_model_id(mut self, value: Uuid) -> Self {
         self.res_model_id = Some(value);
         self
     }
 
-    /// Set the activity_type_id field (chainable)
+    /// Set the `activity_type_id` field (chainable)
+    #[must_use]
     pub fn with_activity_type_id(mut self, value: Uuid) -> Self {
         self.activity_type_id = Some(value);
         self
     }
 
-    /// Set the summary field (chainable)
+    /// Set the `summary` field (chainable)
+    #[must_use]
     pub fn with_summary(mut self, value: String) -> Self {
         self.summary = Some(value);
         self
     }
 
-    /// Set the note field (chainable)
+    /// Set the `note` field (chainable)
+    #[must_use]
     pub fn with_note(mut self, value: String) -> Self {
         self.note = Some(value);
         self
     }
 
-    /// Set the requested_user_id field (chainable)
+    /// Set the `requested_user_id` field (chainable)
+    #[must_use]
     pub fn with_requested_user_id(mut self, value: Uuid) -> Self {
         self.requested_user_id = Some(value);
         self
     }
 
-    /// Set the chained_next_activity field (chainable)
+    /// Set the `chained_next_activity` field (chainable)
+    #[must_use]
     pub fn with_chained_next_activity(mut self, value: serde_json::Value) -> Self {
         self.chained_next_activity = Some(value);
         self
     }
 
-    /// Set the calendar_event_id field (chainable)
+    /// Set the `calendar_event_id` field (chainable)
+    #[must_use]
     pub fn with_calendar_event_id(mut self, value: Uuid) -> Self {
         self.calendar_event_id = Some(value);
         self
@@ -203,52 +244,79 @@ impl MailActivity {
         for (key, value) in fields {
             match key.as_str() {
                 "res_model" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.res_model = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.res_model = v;
+                    }
                 }
                 "res_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.res_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.res_id = v;
+                    }
                 }
                 "res_model_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.res_model_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.res_model_id = v;
+                    }
                 }
                 "activity_type_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.activity_type_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.activity_type_id = v;
+                    }
                 }
                 "summary" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.summary = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.summary = v;
+                    }
                 }
                 "note" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.note = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.note = v;
+                    }
                 }
                 "date_deadline" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.date_deadline = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.date_deadline = v;
+                    }
                 }
                 "user_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.user_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.user_id = v;
+                    }
                 }
                 "requested_user_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.requested_user_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.requested_user_id = v;
+                    }
                 }
                 "state" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.state = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.state = v;
+                    }
                 }
                 "active" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.active = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.active = v;
+                    }
                 }
                 "has_recommended_activities" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.has_recommended_activities = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.has_recommended_activities = v;
+                    }
                 }
                 "chained_next_activity" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.chained_next_activity = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.chained_next_activity = v;
+                    }
                 }
                 "calendar_event_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.calendar_event_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.calendar_event_id = v;
+                    }
                 }
                 _ => {} // ignore unknown fields
             }
         }
     }
-
 }
 
 impl super::Entity for MailActivity {
@@ -269,7 +337,11 @@ impl backbone_core::PersistentEntity for MailActivity {
     }
     fn references() -> &'static [backbone_core::Reference] {
         const REFERENCES: &[backbone_core::Reference] = &[
-            backbone_core::Reference::new("activity_type_id", "messaging.mail_activity_types", "id"),
+            backbone_core::Reference::new(
+                "activity_type_id",
+                "messaging.mail_activity_types",
+                "id",
+            ),
             backbone_core::Reference::new("user_id", "users", "id"),
             backbone_core::Reference::new("requested_user_id", "users", "id"),
         ];
@@ -279,8 +351,8 @@ impl backbone_core::PersistentEntity for MailActivity {
         self.id.to_string()
     }
     fn set_entity_id(&mut self, id: String) {
-        if let Ok(uuid) = uuid::Uuid::parse_str(&id) {
-            self.id = uuid;
+        if let Ok(key) = uuid::Uuid::parse_str(&id) {
+            self.id = key;
         }
     }
     fn created_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -325,10 +397,10 @@ impl backbone_orm::EntityRepoMeta for MailActivity {
     }
 }
 
-/// Builder for MailActivity entity
+/// Builder for the `MailActivity` entity
 ///
-/// Provides a fluent API for constructing MailActivity instances.
-/// System fields (id, metadata, timestamps) are auto-initialized.
+/// Provides a fluent API for constructing `MailActivity` instances.
+/// System fields (`id`, `metadata`, timestamps) are auto-initialized.
 #[derive(Debug, Clone, Default)]
 pub struct MailActivityBuilder {
     res_model: Option<String>,
@@ -348,98 +420,122 @@ pub struct MailActivityBuilder {
 }
 
 impl MailActivityBuilder {
-    /// Set the res_model field (required)
+    /// Set the `res_model` field (required)
+    #[must_use]
     pub fn res_model(mut self, value: String) -> Self {
         self.res_model = Some(value);
         self
     }
 
-    /// Set the res_id field (required)
+    /// Set the `res_id` field (required)
+    #[must_use]
     pub fn res_id(mut self, value: Uuid) -> Self {
         self.res_id = Some(value);
         self
     }
 
-    /// Set the res_model_id field (optional)
+    /// Set the `res_model_id` field (optional)
+    #[must_use]
     pub fn res_model_id(mut self, value: Uuid) -> Self {
         self.res_model_id = Some(value);
         self
     }
 
-    /// Set the activity_type_id field (optional)
+    /// Set the `activity_type_id` field (optional)
+    #[must_use]
     pub fn activity_type_id(mut self, value: Uuid) -> Self {
         self.activity_type_id = Some(value);
         self
     }
 
-    /// Set the summary field (optional)
+    /// Set the `summary` field (optional)
+    #[must_use]
     pub fn summary(mut self, value: String) -> Self {
         self.summary = Some(value);
         self
     }
 
-    /// Set the note field (optional)
+    /// Set the `note` field (optional)
+    #[must_use]
     pub fn note(mut self, value: String) -> Self {
         self.note = Some(value);
         self
     }
 
-    /// Set the date_deadline field (required)
+    /// Set the `date_deadline` field (required)
+    #[must_use]
     pub fn date_deadline(mut self, value: NaiveDate) -> Self {
         self.date_deadline = Some(value);
         self
     }
 
-    /// Set the user_id field (required)
+    /// Set the `user_id` field (required)
+    #[must_use]
     pub fn user_id(mut self, value: Uuid) -> Self {
         self.user_id = Some(value);
         self
     }
 
-    /// Set the requested_user_id field (optional)
+    /// Set the `requested_user_id` field (optional)
+    #[must_use]
     pub fn requested_user_id(mut self, value: Uuid) -> Self {
         self.requested_user_id = Some(value);
         self
     }
 
-    /// Set the state field (default: `MailActivityState::default()`)
+    /// Set the `state` field (default: `MailActivityState::default()`)
+    #[must_use]
     pub fn state(mut self, value: MailActivityState) -> Self {
         self.state = Some(value);
         self
     }
 
-    /// Set the active field (default: `true`)
+    /// Set the `active` field (default: `true`)
+    #[must_use]
     pub fn active(mut self, value: bool) -> Self {
         self.active = Some(value);
         self
     }
 
-    /// Set the has_recommended_activities field (default: `false`)
+    /// Set the `has_recommended_activities` field (default: `false`)
+    #[must_use]
     pub fn has_recommended_activities(mut self, value: bool) -> Self {
         self.has_recommended_activities = Some(value);
         self
     }
 
-    /// Set the chained_next_activity field (optional)
+    /// Set the `chained_next_activity` field (optional)
+    #[must_use]
     pub fn chained_next_activity(mut self, value: serde_json::Value) -> Self {
         self.chained_next_activity = Some(value);
         self
     }
 
-    /// Set the calendar_event_id field (optional)
+    /// Set the `calendar_event_id` field (optional)
+    #[must_use]
     pub fn calendar_event_id(mut self, value: Uuid) -> Self {
         self.calendar_event_id = Some(value);
         self
     }
 
-    /// Build the MailActivity entity
+    /// Build the `MailActivity` entity
     ///
-    /// Returns Err if any required field without a default is missing.
+    /// # Errors
+    ///
+    /// Returns `Err` if any required field without a default is missing.
     pub fn build(self) -> Result<MailActivity, String> {
-        let res_model = self.res_model.ok_or_else(|| "res_model is required".to_string())?;
-        let res_id = self.res_id.ok_or_else(|| "res_id is required".to_string())?;
-        let date_deadline = self.date_deadline.ok_or_else(|| "date_deadline is required".to_string())?;
-        let user_id = self.user_id.ok_or_else(|| "user_id is required".to_string())?;
+        let res_model = self
+            .res_model
+            .ok_or_else(|| "res_model is required".to_string())?;
+        let res_id = self
+            .res_id
+            .ok_or_else(|| "res_id is required".to_string())?;
+        let date_deadline = self
+            .date_deadline
+            .ok_or_else(|| "date_deadline is required".to_string())?;
+        let user_id = self
+            .user_id
+            .ok_or_else(|| "user_id is required".to_string())?;
 
         Ok(MailActivity {
             id: Uuid::new_v4(),

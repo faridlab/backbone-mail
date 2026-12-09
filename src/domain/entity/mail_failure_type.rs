@@ -1,13 +1,11 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_failure_type", rename_all = "snake_case")]
 pub enum MailFailureType {
     MailSmtp,
     MailEmailInvalid,
@@ -15,6 +13,7 @@ pub enum MailFailureType {
     MailBlacklist,
     MailRecipient,
     MailServer,
+    #[default]
     Unknown,
 }
 
@@ -44,13 +43,7 @@ impl FromStr for MailFailureType {
             "mail_recipient" => Ok(Self::MailRecipient),
             "mail_server" => Ok(Self::MailServer),
             "unknown" => Ok(Self::Unknown),
-            _ => Err(format!("Unknown MailFailureType variant: {}", s)),
+            _ => Err(format!("Unknown MailFailureType variant: {s}")),
         }
-    }
-}
-
-impl Default for MailFailureType {
-    fn default() -> Self {
-        Self::Unknown
     }
 }

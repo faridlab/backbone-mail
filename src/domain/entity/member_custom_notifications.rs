@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "member_custom_notifications", rename_all = "snake_case")]
 pub enum MemberCustomNotifications {
+    #[default]
     All,
     Mentions,
     NoNotif,
@@ -32,13 +31,7 @@ impl FromStr for MemberCustomNotifications {
             "all" => Ok(Self::All),
             "mentions" => Ok(Self::Mentions),
             "no_notif" => Ok(Self::NoNotif),
-            _ => Err(format!("Unknown MemberCustomNotifications variant: {}", s)),
+            _ => Err(format!("Unknown MemberCustomNotifications variant: {s}")),
         }
-    }
-}
-
-impl Default for MemberCustomNotifications {
-    fn default() -> Self {
-        Self::All
     }
 }

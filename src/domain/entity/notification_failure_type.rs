@@ -1,13 +1,11 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "notification_failure_type", rename_all = "snake_case")]
 pub enum NotificationFailureType {
     MailSmtp,
     MailEmailInvalid,
@@ -15,6 +13,7 @@ pub enum NotificationFailureType {
     MailBlacklist,
     MailRecipient,
     MailServer,
+    #[default]
     Unknown,
     SmsNumberMissing,
     SmsNumberFormat,
@@ -89,13 +88,7 @@ impl FromStr for NotificationFailureType {
             "sms_not_allowed" => Ok(Self::SmsNotAllowed),
             "sms_not_delivered" => Ok(Self::SmsNotDelivered),
             "sms_rejected" => Ok(Self::SmsRejected),
-            _ => Err(format!("Unknown NotificationFailureType variant: {}", s)),
+            _ => Err(format!("Unknown NotificationFailureType variant: {s}")),
         }
-    }
-}
-
-impl Default for NotificationFailureType {
-    fn default() -> Self {
-        Self::Unknown
     }
 }
