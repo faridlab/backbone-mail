@@ -309,37 +309,48 @@ impl ScheduleWriteService {
                 ..Default::default()
             })
             .await
+            .inspect_err(|err| {
+                tracing::warn!(error = %err, res_id = %m.res_id, "scheduled message post failed");
+            })
             .is_ok()
     }
 
     /// The M9 failure path: an inbox notification on the author's own wall —
-    /// "your scheduled message could not be posted". Best-effort (a failure
-    /// here is logged by the job runner's tracing, not propagated).
+    /// "your scheduled message could not be posted". Best-effort: the scheduled
+    /// message is already recorded as failed, so a failure here is logged, not propagated.
     async fn notify_author_of_failure(
         &self,
         m: &crate::infrastructure::persistence::schedule_repository::ClaimedScheduledMessage,
     ) {
-        let note_id = Uuid::new_v4();
-        let mut tx = match self.pool.begin().await {
-            Ok(tx) => tx,
-            Err(_) => return,
-        };
-        let posted = poster_message_id(&mut tx, m.author_party_id).await;
-        if let Some(author_wall) = posted {
-            let _ = MessagePipelineRepository::insert_mail_notification(
-                &mut tx,
-                &NewMailNotificationRow {
-                    id: note_id,
-                    mail_message_id: author_wall,
-                    res_partner_id: Some(m.author_party_id),
-                    notification_type: "inbox",
-                    notification_status: "sent",
-                    mail_mail_id_int: None,
-                },
-            )
-            .await;
-            let _ = tx.commit().await;
+        if let Err(err) = self.try_notify_author_of_failure(m).await {
+            tracing::warn!(
+                error = %err,
+                author_party_id = %m.author_party_id,
+                "could not notify the author that a scheduled message was not posted"
+            );
         }
+    }
+
+    async fn try_notify_author_of_failure(
+        &self,
+        m: &crate::infrastructure::persistence::schedule_repository::ClaimedScheduledMessage,
+    ) -> Result<(), sqlx::Error> {
+        let note_id = Uuid::new_v4();
+        let mut tx = self.pool.begin().await?;
+        let author_wall = poster_message_id(&mut tx, m.author_party_id).await?;
+        MessagePipelineRepository::insert_mail_notification(
+            &mut tx,
+            &NewMailNotificationRow {
+                id: note_id,
+                mail_message_id: author_wall,
+                res_partner_id: Some(m.author_party_id),
+                notification_type: "inbox",
+                notification_status: "sent",
+                mail_mail_id_int: None,
+            },
+        )
+        .await?;
+        tx.commit().await
     }
 }
 
@@ -348,13 +359,9 @@ impl ScheduleWriteService {
 async fn poster_message_id(
     tx: &mut sqlx::PgConnection,
     author_party_id: Uuid,
-) -> Option<Uuid> {
-    if let Some(id) = ScheduleRepository::latest_author_wall_message(&mut *tx, author_party_id)
-        .await
-        .ok()
-        .flatten()
-    {
-        return Some(id);
+) -> Result<Uuid, sqlx::Error> {
+    if let Some(id) = ScheduleRepository::latest_author_wall_message(&mut *tx, author_party_id).await? {
+        return Ok(id);
     }
     let id = Uuid::new_v4();
     MessagePipelineRepository::insert_mail_message(
@@ -376,7 +383,6 @@ async fn poster_message_id(
             record_name: None,
         },
     )
-    .await
-    .ok()?;
-    Some(id)
+    .await?;
+    Ok(id)
 }
