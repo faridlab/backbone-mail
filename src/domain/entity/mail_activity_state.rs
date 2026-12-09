@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_activity_state", rename_all = "snake_case")]
 pub enum MailActivityState {
     Overdue,
+    #[default]
     Today,
     Planned,
     Done,
@@ -35,13 +34,7 @@ impl FromStr for MailActivityState {
             "today" => Ok(Self::Today),
             "planned" => Ok(Self::Planned),
             "done" => Ok(Self::Done),
-            _ => Err(format!("Unknown MailActivityState variant: {}", s)),
+            _ => Err(format!("Unknown MailActivityState variant: {s}")),
         }
-    }
-}
-
-impl Default for MailActivityState {
-    fn default() -> Self {
-        Self::Today
     }
 }

@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_state", rename_all = "snake_case")]
 pub enum MailState {
+    #[default]
     Outgoing,
     Sent,
     Received,
@@ -38,13 +37,7 @@ impl FromStr for MailState {
             "received" => Ok(Self::Received),
             "exception" => Ok(Self::Exception),
             "cancel" => Ok(Self::Cancel),
-            _ => Err(format!("Unknown MailState variant: {}", s)),
+            _ => Err(format!("Unknown MailState variant: {s}")),
         }
-    }
-}
-
-impl Default for MailState {
-    fn default() -> Self {
-        Self::Outgoing
     }
 }

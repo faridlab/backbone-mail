@@ -1,18 +1,17 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "sms_failure_type", rename_all = "snake_case")]
 pub enum SmsFailureType {
     SmsNumberMissing,
     SmsNumberFormat,
     SmsCountryNotSupported,
     SmsRegistrationNeeded,
+    #[default]
     SmsCredit,
     SmsServer,
     SmsAcc,
@@ -56,13 +55,7 @@ impl FromStr for SmsFailureType {
             "sms_duplicate" => Ok(Self::SmsDuplicate),
             "sms_optout" => Ok(Self::SmsOptout),
             "unknown" => Ok(Self::Unknown),
-            _ => Err(format!("Unknown SmsFailureType variant: {}", s)),
+            _ => Err(format!("Unknown SmsFailureType variant: {s}")),
         }
-    }
-}
-
-impl Default for SmsFailureType {
-    fn default() -> Self {
-        Self::SmsCredit
     }
 }

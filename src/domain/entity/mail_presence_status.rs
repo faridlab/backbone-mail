@@ -1,16 +1,15 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_presence_status", rename_all = "snake_case")]
 pub enum MailPresenceStatus {
     Online,
     Away,
+    #[default]
     Offline,
 }
 
@@ -32,13 +31,7 @@ impl FromStr for MailPresenceStatus {
             "online" => Ok(Self::Online),
             "away" => Ok(Self::Away),
             "offline" => Ok(Self::Offline),
-            _ => Err(format!("Unknown MailPresenceStatus variant: {}", s)),
+            _ => Err(format!("Unknown MailPresenceStatus variant: {s}")),
         }
-    }
-}
-
-impl Default for MailPresenceStatus {
-    fn default() -> Self {
-        Self::Offline
     }
 }

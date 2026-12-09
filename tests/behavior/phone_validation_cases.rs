@@ -16,7 +16,7 @@ use backbone_mail::application::service::phone_blacklist_write_service::{
     AddOutcome, PhoneBlacklistWriteService, RemoveOutcome,
 };
 use backbone_mail::application::service::phone_ports::{
-    NoopPhoneBook, PhoneBookPort, PhoneBookSlot, PhoneCandidate, PhoneSourceError,
+    NoopPhoneBook, PhoneBookSlot, PhoneCandidate, PhoneSourceError,
 };
 use backbone_mail::application::service::phone_validation_service::{
     phone_format, sanitize_candidates, E164Number, PhoneFormatError, PhoneValidationError,

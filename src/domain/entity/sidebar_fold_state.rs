@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "sidebar_fold_state", rename_all = "snake_case")]
 pub enum SidebarFoldState {
+    #[default]
     Open,
     Closed,
 }
@@ -29,13 +28,7 @@ impl FromStr for SidebarFoldState {
         match s.to_lowercase().as_str() {
             "open" => Ok(Self::Open),
             "closed" => Ok(Self::Closed),
-            _ => Err(format!("Unknown SidebarFoldState variant: {}", s)),
+            _ => Err(format!("Unknown SidebarFoldState variant: {s}")),
         }
-    }
-}
-
-impl Default for SidebarFoldState {
-    fn default() -> Self {
-        Self::Open
     }
 }

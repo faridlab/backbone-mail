@@ -34,7 +34,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use uuid::Uuid;
 
 use crate::application::service::chatter_acl::{MessagingIdentity, ThreadAccessResolver};
-use crate::domain::event::constants::{discuss_channel, guest_channel, partner_channel};
+use crate::domain::event::constants::discuss_channel;
 use crate::infrastructure::persistence::channel_repository::ChannelRepository;
 use crate::presentation::http::thread_routes::ApiState;
 use crate::presentation::middleware::{unauthorized, WireIdentity};
@@ -42,7 +42,7 @@ use crate::realtime::session::{mint_session_token, SESSION_TTL_SECS};
 use crate::realtime::SessionSecret;
 use crate::realtime::tailer::parse_record_key;
 
-use super::registry::{identity_key, ConnectionGuard, RealtimeRegistry, TailedEvent};
+use super::registry::{identity_key, ConnectionGuard, TailedEvent};
 
 /// One identity may hold at most this many concurrent streams.
 const MAX_STREAMS_PER_IDENTITY: usize = 4;
@@ -235,6 +235,7 @@ pub fn composer() -> Router<ApiState> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::event::constants::{guest_channel, partner_channel};
 
     // The allowlist's static legs are exercised through the behavior tests
     // (post→receive, foreign-channel rejection, reconnect replay); here only

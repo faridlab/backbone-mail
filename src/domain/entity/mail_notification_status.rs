@@ -1,14 +1,13 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
 use std::str::FromStr;
 #[cfg(feature = "openapi")]
 use utoipa::ToSchema;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[cfg_attr(feature = "openapi", derive(ToSchema))]
 #[serde(rename_all = "snake_case")]
-#[sqlx(type_name = "mail_notification_status", rename_all = "snake_case")]
 pub enum MailNotificationStatus {
+    #[default]
     Ready,
     Process,
     Pending,
@@ -44,13 +43,7 @@ impl FromStr for MailNotificationStatus {
             "bounce" => Ok(Self::Bounce),
             "exception" => Ok(Self::Exception),
             "canceled" => Ok(Self::Canceled),
-            _ => Err(format!("Unknown MailNotificationStatus variant: {}", s)),
+            _ => Err(format!("Unknown MailNotificationStatus variant: {s}")),
         }
-    }
-}
-
-impl Default for MailNotificationStatus {
-    fn default() -> Self {
-        Self::Ready
     }
 }

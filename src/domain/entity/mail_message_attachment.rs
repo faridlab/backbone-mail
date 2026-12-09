@@ -1,18 +1,26 @@
+use super::AuditMetadata;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use uuid::Uuid;
-use super::AuditMetadata;
 
-/// Strongly-typed ID for MailMessageAttachment
+/// Strongly-typed ID for `MailMessageAttachment`
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MailMessageAttachmentId(pub Uuid);
 
 impl MailMessageAttachmentId {
-    pub fn new(id: Uuid) -> Self { Self(id) }
-    pub fn generate() -> Self { Self(Uuid::new_v4()) }
-    pub fn into_inner(self) -> Uuid { self.0 }
+    #[must_use]
+    pub fn new(id: Uuid) -> Self {
+        Self(id)
+    }
+    #[must_use]
+    pub fn generate() -> Self {
+        Self(Uuid::new_v4())
+    }
+    #[must_use]
+    pub fn into_inner(self) -> Uuid {
+        self.0
+    }
 }
 
 impl std::fmt::Display for MailMessageAttachmentId {
@@ -29,39 +37,48 @@ impl std::str::FromStr for MailMessageAttachmentId {
 }
 
 impl From<Uuid> for MailMessageAttachmentId {
-    fn from(id: Uuid) -> Self { Self(id) }
+    fn from(id: Uuid) -> Self {
+        Self(id)
+    }
 }
 
 impl From<MailMessageAttachmentId> for Uuid {
-    fn from(id: MailMessageAttachmentId) -> Self { id.0 }
+    fn from(id: MailMessageAttachmentId) -> Self {
+        id.0
+    }
 }
 
 impl AsRef<Uuid> for MailMessageAttachmentId {
-    fn as_ref(&self) -> &Uuid { &self.0 }
+    fn as_ref(&self) -> &Uuid {
+        &self.0
+    }
 }
 
 impl std::ops::Deref for MailMessageAttachmentId {
     type Target = Uuid;
-    fn deref(&self) -> &Self::Target { &self.0 }
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MailMessageAttachment {
     pub id: Uuid,
     pub message_id: Uuid,
     pub attachment_id: Uuid,
     #[serde(default)]
-    #[sqlx(json)]
     pub metadata: AuditMetadata,
 }
 
 impl MailMessageAttachment {
-    /// Create a builder for MailMessageAttachment
+    /// Create a builder for `MailMessageAttachment`
+    #[must_use]
     pub fn builder() -> MailMessageAttachmentBuilder {
         <MailMessageAttachmentBuilder as Default>::default()
     }
 
-    /// Create a new MailMessageAttachment with required fields
+    /// Create a new `MailMessageAttachment` with required fields
+    #[must_use]
     pub fn new(message_id: Uuid, attachment_id: Uuid) -> Self {
         Self {
             id: Uuid::new_v4(),
@@ -72,55 +89,64 @@ impl MailMessageAttachment {
     }
 
     /// Get the entity's unique identifier
+    #[must_use]
     pub fn id(&self) -> &Uuid {
         &self.id
     }
 
     /// Get a strongly-typed ID for this entity
+    #[must_use]
     pub fn typed_id(&self) -> MailMessageAttachmentId {
         MailMessageAttachmentId(self.id)
     }
 
     /// Get when this entity was created
+    #[must_use]
     pub fn created_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.created_at.as_ref()
     }
 
     /// Get when this entity was last updated
+    #[must_use]
     pub fn updated_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.updated_at.as_ref()
     }
 
     /// Check if this entity is soft deleted
+    #[must_use]
     pub fn is_deleted(&self) -> bool {
         self.metadata.deleted_at.is_some()
     }
 
     /// Check if this entity is active (not deleted)
+    #[must_use]
     pub fn is_active(&self) -> bool {
         self.metadata.deleted_at.is_none()
     }
 
     /// Get when this entity was deleted
+    #[must_use]
     pub fn deleted_at(&self) -> Option<&DateTime<Utc>> {
         self.metadata.deleted_at.as_ref()
     }
 
     /// Get who created this entity
+    #[must_use]
     pub fn created_by(&self) -> Option<&Uuid> {
         self.metadata.created_by.as_ref()
     }
 
     /// Get who last updated this entity
+    #[must_use]
     pub fn updated_by(&self) -> Option<&Uuid> {
         self.metadata.updated_by.as_ref()
     }
 
     /// Get who deleted this entity
+    #[must_use]
     pub fn deleted_by(&self) -> Option<&Uuid> {
         self.metadata.deleted_by.as_ref()
     }
-
 
     // ==========================================================
     // Partial Update
@@ -131,16 +157,19 @@ impl MailMessageAttachment {
         for (key, value) in fields {
             match key.as_str() {
                 "message_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.message_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.message_id = v;
+                    }
                 }
                 "attachment_id" => {
-                    if let Ok(v) = serde_json::from_value(value) { self.attachment_id = v; }
+                    if let Ok(v) = serde_json::from_value(value) {
+                        self.attachment_id = v;
+                    }
                 }
                 _ => {} // ignore unknown fields
             }
         }
     }
-
 }
 
 impl super::Entity for MailMessageAttachment {
@@ -167,8 +196,8 @@ impl backbone_core::PersistentEntity for MailMessageAttachment {
         self.id.to_string()
     }
     fn set_entity_id(&mut self, id: String) {
-        if let Ok(uuid) = uuid::Uuid::parse_str(&id) {
-            self.id = uuid;
+        if let Ok(key) = uuid::Uuid::parse_str(&id) {
+            self.id = key;
         }
     }
     fn created_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -209,14 +238,17 @@ impl backbone_orm::EntityRepoMeta for MailMessageAttachment {
         }
     }
     fn relations() -> &'static [(&'static str, &'static str, &'static str)] {
-        &[("message", "mail_messages", "messageId"), ("attachment", "mail_attachments", "attachmentId")]
+        &[
+            ("message", "mail_messages", "messageId"),
+            ("attachment", "mail_attachments", "attachmentId"),
+        ]
     }
 }
 
-/// Builder for MailMessageAttachment entity
+/// Builder for the `MailMessageAttachment` entity
 ///
-/// Provides a fluent API for constructing MailMessageAttachment instances.
-/// System fields (id, metadata, timestamps) are auto-initialized.
+/// Provides a fluent API for constructing `MailMessageAttachment` instances.
+/// System fields (`id`, `metadata`, timestamps) are auto-initialized.
 #[derive(Debug, Clone, Default)]
 pub struct MailMessageAttachmentBuilder {
     message_id: Option<Uuid>,
@@ -224,24 +256,32 @@ pub struct MailMessageAttachmentBuilder {
 }
 
 impl MailMessageAttachmentBuilder {
-    /// Set the message_id field (required)
+    /// Set the `message_id` field (required)
+    #[must_use]
     pub fn message_id(mut self, value: Uuid) -> Self {
         self.message_id = Some(value);
         self
     }
 
-    /// Set the attachment_id field (required)
+    /// Set the `attachment_id` field (required)
+    #[must_use]
     pub fn attachment_id(mut self, value: Uuid) -> Self {
         self.attachment_id = Some(value);
         self
     }
 
-    /// Build the MailMessageAttachment entity
+    /// Build the `MailMessageAttachment` entity
     ///
-    /// Returns Err if any required field without a default is missing.
+    /// # Errors
+    ///
+    /// Returns `Err` if any required field without a default is missing.
     pub fn build(self) -> Result<MailMessageAttachment, String> {
-        let message_id = self.message_id.ok_or_else(|| "message_id is required".to_string())?;
-        let attachment_id = self.attachment_id.ok_or_else(|| "attachment_id is required".to_string())?;
+        let message_id = self
+            .message_id
+            .ok_or_else(|| "message_id is required".to_string())?;
+        let attachment_id = self
+            .attachment_id
+            .ok_or_else(|| "attachment_id is required".to_string())?;
 
         Ok(MailMessageAttachment {
             id: Uuid::new_v4(),
