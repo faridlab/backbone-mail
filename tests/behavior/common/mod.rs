@@ -4,6 +4,10 @@
 //! the idempotent `backbone_outbox::outbox::migrate` before handing the pool to a
 //! test, so the tests also exercise the framework's own boot step over the
 //! migrated table.
+//!
+//! The tests share one database and run in any order, in parallel: a test seeds
+//! every row it needs (with names it generates, never fixed strings), asserts on
+//! its own rows, and leaves no schema change behind.
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
@@ -93,4 +97,55 @@ pub async fn seed_subtype(pool: &PgPool, name: &str) -> uuid::Uuid {
     .await
     .expect("seed subtype");
     id
+}
+
+/// Set metadata timestamps (`created_at`, `updated_at`) on one row to a past
+/// instant, so a retention or stuck-row sweep sees it as old.
+///
+/// The `<table>_insert_audit` / `<table>_update_audit` triggers stamp NOW() on
+/// every write, so backdating needs them off. They are switched off and back on
+/// inside one transaction: the ALTER's ACCESS EXCLUSIVE lock holds other
+/// writers out until the commit, and the commit leaves the triggers enabled.
+/// (Leaving them disabled would change what every later test, and every later
+/// run against the same database, sees.)
+pub async fn backdate(
+    pool: &PgPool,
+    table: &str,
+    id: uuid::Uuid,
+    keys: &[&str],
+    at: chrono::DateTime<chrono::Utc>,
+) {
+    let triggers = [
+        format!("{table}_insert_audit"),
+        format!("{table}_update_audit"),
+    ];
+    let mut tx = pool.begin().await.expect("backdate tx");
+    for t in &triggers {
+        sqlx::query(&format!(
+            "ALTER TABLE messaging.{table} DISABLE TRIGGER {t}"
+        ))
+        .execute(&mut *tx)
+        .await
+        .expect("disable audit trigger");
+    }
+    let keys: Vec<String> = keys.iter().map(|k| (*k).to_string()).collect();
+    sqlx::query(&format!(
+        r#"UPDATE messaging.{table}
+           SET metadata = metadata || (SELECT jsonb_object_agg(k, to_jsonb($2::timestamptz))
+                                       FROM unnest($3::text[]) AS k)
+           WHERE id = $1"#
+    ))
+    .bind(id)
+    .bind(at)
+    .bind(&keys)
+    .execute(&mut *tx)
+    .await
+    .expect("backdate row");
+    for t in &triggers {
+        sqlx::query(&format!("ALTER TABLE messaging.{table} ENABLE TRIGGER {t}"))
+            .execute(&mut *tx)
+            .await
+            .expect("re-enable audit trigger");
+    }
+    tx.commit().await.expect("commit backdate");
 }

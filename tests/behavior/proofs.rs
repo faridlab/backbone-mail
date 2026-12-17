@@ -21,16 +21,15 @@ async fn proof_monotonic_guard_rejects_regression_at_the_db() {
         common::skipped("SM-B6 monotonic-guard proof");
         return;
     };
-    // Serialize against concurrent queue sweeps: this proof's fresh row is
-    // born state='outgoing', and another test's sweep_queues GC-deletes
-    // 'outgoing' rows — without the lock the row can vanish inside this
-    // test's insert-to-'sent' window and the regression UPDATE matches
-    // zero rows.
-    let _drain_guard = common::DRAIN_LOCK.lock().await;
-
     // --- sms.state: sent → pending must fail ---------------------------------
+    // The row is born `pending`, not the column default `outgoing`: `outgoing →
+    // sent` is not a declared transition (the DB refuses it before this proof
+    // reaches the guard), and an `outgoing` row would also be claimable by any
+    // queue drainer or swept by `sweep_queues` running in another test. A
+    // `pending` row is neither, and `pending → sent` is declared, so the proof
+    // stands on its own row in any test order.
     let id = Uuid::new_v4();
-    sqlx::query("INSERT INTO messaging.sms (id, uuid, number, body) VALUES ($1, $2, $3, $4)")
+    sqlx::query("INSERT INTO messaging.sms (id, uuid, number, body, state) VALUES ($1, $2, $3, $4, 'pending'::sms_state)")
         .bind(id)
         .bind(id.simple().to_string())
         .bind("+6281200000201")
@@ -93,19 +92,30 @@ async fn proof_monotonic_guard_rejects_regression_at_the_db() {
         "SM-B6: sent → ready MUST fail at the DB (MAIL-M3 origin of the inversion)"
     );
 
-    let terminal = sqlx::query(
-        "UPDATE messaging.mail_notifications SET notification_status = 'exception' WHERE id = $1",
+    // The terminal case gets its own row, born `pending`: `sent → exception` is
+    // not a declared transition, `pending → exception` is.
+    let nid_terminal = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO messaging.mail_notifications (id, mail_message_id, notification_status)
+         VALUES ($1, $2, 'pending')",
     )
-    .bind(nid)
+    .bind(nid_terminal)
+    .bind(msg)
     .execute(&pool)
     .await
     .unwrap();
-    let _ = terminal;
+    sqlx::query(
+        "UPDATE messaging.mail_notifications SET notification_status = 'exception' WHERE id = $1",
+    )
+    .bind(nid_terminal)
+    .execute(&pool)
+    .await
+    .unwrap();
     // exception is terminal-once-set: exception → sent refuses.
     let after_terminal = sqlx::query(
         "UPDATE messaging.mail_notifications SET notification_status = 'sent' WHERE id = $1",
     )
-    .bind(nid)
+    .bind(nid_terminal)
     .execute(&pool)
     .await;
     assert!(
@@ -114,7 +124,11 @@ async fn proof_monotonic_guard_rejects_regression_at_the_db() {
     );
 
     sqlx::query("DELETE FROM messaging.sms WHERE id = $1").bind(id).execute(&pool).await.ok();
-    sqlx::query("DELETE FROM messaging.mail_notifications WHERE id = $1").bind(nid).execute(&pool).await.ok();
+    sqlx::query("DELETE FROM messaging.mail_notifications WHERE id = ANY($1)")
+        .bind(&[nid, nid_terminal])
+        .execute(&pool)
+        .await
+        .ok();
     sqlx::query("DELETE FROM messaging.mail_messages WHERE id = $1").bind(msg).execute(&pool).await.ok();
 }
 
