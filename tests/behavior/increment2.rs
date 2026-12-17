@@ -596,28 +596,18 @@ async fn gc_reaps_old_notifications_and_bounds_stuck_requeue() {
     let gc = GcService::new(pool.clone(), 30, 12, 60, 30);
 
     // MAIL-B8: an old notification dies, a fresh one survives. The audit
-    // triggers stamp NOW() on every insert/update, so backdating happens with
-    // them disabled inside a tx (the ALTER's ACCESS EXCLUSIVE lock makes the
-    // window invisible to concurrent inserts).
+    // triggers stamp NOW() on every insert/update, so backdating goes through
+    // the helper that switches them off for one transaction and back on.
     let fresh = seed_notification(&pool).await;
     let old = seed_notification(&pool).await;
-    let mut tx = pool.begin().await.expect("backdate tx");
-    sqlx::query("ALTER TABLE messaging.mail_notifications DISABLE TRIGGER mail_notifications_insert_audit")
-        .execute(&mut *tx).await.expect("disable insert trigger");
-    sqlx::query("ALTER TABLE messaging.mail_notifications DISABLE TRIGGER mail_notifications_update_audit")
-        .execute(&mut *tx).await.expect("disable update trigger");
-    sqlx::query(
-        r#"UPDATE messaging.mail_notifications
-           SET metadata = jsonb_set('{}'::jsonb, '{created_at}',
-                                    to_jsonb($2::timestamptz))
-           WHERE id = $1"#,
+    common::backdate(
+        &pool,
+        "mail_notifications",
+        old,
+        &["created_at", "updated_at"],
+        chrono::Utc::now() - chrono::Duration::days(40),
     )
-    .bind(old)
-    .bind(chrono::Utc::now() - chrono::Duration::days(40))
-    .execute(&mut *tx)
-    .await
-    .expect("backdate");
-    tx.commit().await.expect("commit backdate");
+    .await;
 
     let reaped = gc.notification_gc().await.expect("notification gc");
     assert!(reaped >= 1, "the old row is reaped");
@@ -634,27 +624,16 @@ async fn gc_reaps_old_notifications_and_bounds_stuck_requeue() {
     // The sweep acts on ALL stuck rows (ops semantics) — hold the drain lock
     // so it can't requeue a row a concurrent drain test is mid-flight on.
     let _drain_guard = common::DRAIN_LOCK.lock().await;
-    // Backdating needs the audit triggers off (they stamp updated_at=NOW on
-    // every update); inside a tx the ALTER's lock serializes against other
-    // writers for the window.
     let sms_uuid = format!("stuck-{}", Uuid::new_v4().simple());
     let sms_id = seed_sms(&pool, &sms_uuid, "process").await;
-    let mut tx = pool.begin().await.expect("sms backdate tx");
-    sqlx::query("ALTER TABLE messaging.sms DISABLE TRIGGER sms_insert_audit")
-        .execute(&mut *tx).await.expect("disable insert trigger");
-    sqlx::query("ALTER TABLE messaging.sms DISABLE TRIGGER sms_update_audit")
-        .execute(&mut *tx).await.expect("disable update trigger");
-    sqlx::query(
-        r#"UPDATE messaging.sms
-           SET metadata = jsonb_set(metadata, '{updated_at}', to_jsonb($2::timestamptz))
-           WHERE id = $1"#,
+    common::backdate(
+        &pool,
+        "sms",
+        sms_id,
+        &["updated_at"],
+        chrono::Utc::now() - chrono::Duration::hours(2),
     )
-    .bind(sms_id)
-    .bind(chrono::Utc::now() - chrono::Duration::hours(2))
-    .execute(&mut *tx)
-    .await
-    .expect("backdate sms");
-    tx.commit().await.expect("commit sms backdate");
+    .await;
 
     let (stuck, requeued) = gc.sweep_stuck_process().await.expect("first sweep");
     assert!(stuck.contains(&sms_id), "our row is among the stuck: {stuck:?}");
@@ -671,16 +650,19 @@ async fn gc_reaps_old_notifications_and_bounds_stuck_requeue() {
 
     // Simulate the re-queued row being claimed and stuck AGAIN — the marker
     // is the bound: detected, but never re-queued a second time.
-    sqlx::query(
-        r#"UPDATE messaging.sms SET state = 'process',
-             metadata = jsonb_set(metadata, '{updated_at}', to_jsonb($2::timestamptz))
-           WHERE id = $1"#,
+    sqlx::query("UPDATE messaging.sms SET state = 'process' WHERE id = $1")
+        .bind(sms_id)
+        .execute(&pool)
+        .await
+        .expect("re-stick");
+    common::backdate(
+        &pool,
+        "sms",
+        sms_id,
+        &["updated_at"],
+        chrono::Utc::now() - chrono::Duration::hours(2),
     )
-    .bind(sms_id)
-    .bind(chrono::Utc::now() - chrono::Duration::hours(2))
-    .execute(&pool)
-    .await
-    .expect("re-stick");
+    .await;
     let (stuck2, requeued2) = gc.sweep_stuck_process().await.expect("second sweep");
     assert!(stuck2.contains(&sms_id), "still detected for alerting");
     assert_eq!(requeued2, 0, "swept_at marker bounds the retry (SM-B13)");

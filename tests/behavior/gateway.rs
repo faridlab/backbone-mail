@@ -494,17 +494,26 @@ async fn sms_gc_reaps_only_terminal_rows_past_retention() {
     for (i, (state, expect_reaped)) in [("sent", true), ("error", true), ("canceled", true), ("pending", false)].into_iter().enumerate() {
         let id = Uuid::new_v4();
         sqlx::query(
-            r#"INSERT INTO messaging.sms (id, uuid, number, body, state, metadata)
-               VALUES ($1, $1, $2, 'gc test', $3::sms_state,
-                       jsonb_build_object('created_at', $4::timestamptz, 'updated_at', $4::timestamptz))"#,
+            r#"INSERT INTO messaging.sms (id, uuid, number, body, state)
+               VALUES ($1, $1, $2, 'gc test', $3::sms_state)"#,
         )
         .bind(id)
         .bind(format!("+1555000{i:02}"))
         .bind(state)
-        .bind("2020-01-01T00:00:00Z")
         .execute(&pool)
         .await
         .expect("seed sms");
+        // The audit triggers stamp NOW() on insert, so age the row afterwards.
+        common::backdate(
+            &pool,
+            "sms",
+            id,
+            &["created_at", "updated_at"],
+            chrono::DateTime::parse_from_rfc3339("2020-01-01T00:00:00Z")
+                .unwrap()
+                .into(),
+        )
+        .await;
         let reaped = gc.sms_gc(30).await.unwrap() > 0;
         let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messaging.sms WHERE id = $1")
             .bind(id)
